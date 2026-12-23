@@ -1,0 +1,1288 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>منصة الرسم الهندسي التفاعلية | م. أيمن نصار</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-canvas: #0f172a;
+      --grid-minor: rgba(148, 163, 184, 0.08);
+      --grid-major: rgba(148, 163, 184, 0.18);
+    }
+
+    body {
+      font-family: 'Cairo', system-ui, -apple-system, sans-serif;
+      background-color: #f1f5f9;
+      color: #0f172a;
+      overflow-x: hidden;
+    }
+
+    /* تنسيق شريط التمرير والمنزلقات لتناسب اللمس على الجوال */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 10px;
+      border-radius: 999px;
+      background: #e2e8f0;
+      outline: none;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: #0f4c81;
+      border: 3px solid #ffffff;
+      box-shadow: 0 2px 6px rgba(15, 76, 129, 0.35);
+      cursor: pointer;
+    }
+
+    input[type="range"]::-moz-range-thumb {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: #0f4c81;
+      border: 3px solid #ffffff;
+      box-shadow: 0 2px 6px rgba(15, 76, 129, 0.35);
+      cursor: pointer;
+    }
+
+    .canvas-frame {
+      background-color: var(--bg-canvas);
+      background-image:
+        linear-gradient(to right, var(--grid-minor) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--grid-minor) 1px, transparent 1px),
+        linear-gradient(to right, var(--grid-major) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--grid-major) 1px, transparent 1px);
+      background-size: 16px 16px, 16px 16px, 80px 80px, 80px 80px;
+    }
+
+    .step-pill.active {
+      background: #0f4c81;
+      color: #ffffff;
+      border-color: #0f4c81;
+      box-shadow: 0 4px 12px rgba(15, 76, 129, 0.25);
+    }
+
+    .step-pill.completed {
+      background: #ecfdf5;
+      color: #065f46;
+      border-color: #10b981;
+    }
+  </style>
+</head>
+<body class="min-h-screen pb-10">
+  <!-- الترويسة العلوية -->
+  <header class="bg-gradient-to-l from-[#093256] via-[#0f4c81] to-[#1d70b8] text-white shadow-lg">
+    <div class="max-w-7xl mx-auto px-4 py-5 sm:px-6">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <div>
+          <span class="inline-flex items-center gap-2 bg-white/15 border border-white/25 text-xs sm:text-sm font-bold px-3.5 py-1 rounded-full mb-2">
+            <span>📐</span>
+            <span>مختبر الرسم الهندسي التفاعلي — إعداد: م. أيمن نصار</span>
+          </span>
+          <h1 class="text-xl sm:text-2xl lg:text-3xl font-extrabold tracking-tight">
+            محاكاة الرسم الأيزومتري (مثلث 30°-60°) والأوبليك (مثلث 45°)
+          </h1>
+          <p class="text-slate-100 text-xs sm:text-sm mt-1">
+            تعلّم خطوات الرسم الهندسي عملياً وتحكّم بالأبعاد والزوايا والمحاكاة خطوة بخطوة على الجوال والكمبيوتر.
+          </p>
+        </div>
+
+        <!-- مبدل وضع الرسم الرئيسي -->
+        <div class="bg-slate-950/30 p-1.5 rounded-2xl border border-white/20 flex items-center gap-1.5 self-start md:self-auto">
+          <button
+            type="button"
+            id="modeIsometricBtn"
+            class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition bg-white text-[#093256] shadow min-h-[44px]"
+          >
+            أيزومتريك (30° - 60°)
+          </button>
+          <button
+            type="button"
+            id="modeObliqueBtn"
+            class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition text-white hover:bg-white/10 min-h-[44px]"
+          >
+            أوبليك (مثلث 45°)
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-3 sm:px-6 pt-5 space-y-5">
+    <!-- شريط التحكم بالمحاكاة والخطوات (1 إلى 6) -->
+    <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <!-- أزرار التحكم الأساسية -->
+        <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+          <button
+            type="button"
+            id="playPauseBtn"
+            class="flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-[#0f4c81] hover:bg-[#093256] active:scale-[0.99] text-white font-bold text-sm shadow transition min-h-[46px]"
+          >
+            <span id="playPauseIcon">▶</span>
+            <span id="playPauseText">تشغيل المحاكاة</span>
+          </button>
+
+          <button
+            type="button"
+            id="prevStepBtn"
+            class="inline-flex items-center justify-center gap-1.5 px-3.5 py-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-sm border border-slate-300 transition min-h-[46px]"
+            title="الخطوة السابقة"
+          >
+            <span>⏭</span>
+            <span>السابقة</span>
+          </button>
+
+          <button
+            type="button"
+            id="nextStepBtn"
+            class="inline-flex items-center justify-center gap-1.5 px-3.5 py-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-sm border border-slate-300 transition min-h-[46px]"
+            title="الخطوة التالية"
+          >
+            <span>التالية</span>
+            <span>⏮</span>
+          </button>
+
+          <button
+            type="button"
+            id="resetBtn"
+            class="inline-flex items-center justify-center gap-1.5 px-3.5 py-3 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 font-bold text-sm border border-amber-300 transition min-h-[46px]"
+          >
+            <span>↺</span>
+            <span>إعادة ضبط</span>
+          </button>
+        </div>
+
+        <!-- التحكم بالسرعة -->
+        <div class="flex items-center gap-3 bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2 w-full sm:w-auto justify-between sm:justify-start">
+          <label for="speedRange" class="text-xs sm:text-sm font-bold text-slate-700 whitespace-nowrap">
+            سرعة المحاكاة:
+          </label>
+          <input
+            type="range"
+            id="speedRange"
+            min="1"
+            max="5"
+            step="1"
+            value="3"
+            class="w-28 sm:w-32"
+          />
+          <span id="speedLabel" class="text-xs font-extrabold text-[#0f4c81] bg-blue-50 px-2.5 py-1 rounded-lg border border-blue-200 min-w-[58px] text-center">
+            عادية (1x)
+          </span>
+        </div>
+      </div>
+
+      <!-- شريط تقدم الخطوات (1 إلى 6) -->
+      <div>
+        <div class="flex items-center justify-between text-xs sm:text-sm font-bold text-slate-600 mb-2">
+          <span id="stepProgressText">الخطوة 1 من 6</span>
+          <span id="stepPercentText" class="text-[#0f4c81]">17%</span>
+        </div>
+        <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden border border-slate-200 mb-3">
+          <div id="stepProgressBar" class="h-full bg-gradient-to-l from-[#1d70b8] to-[#0f4c81] transition-all duration-300" style="width: 16.66%;"></div>
+        </div>
+
+        <div id="stepsButtonsList" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2"></div>
+      </div>
+    </section>
+
+    <!-- منطقة العمل الرئيسية: لوحة الرسم + لوحة الأبعاد والخيارات -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+      <!-- لوحة الرسم الهندسي التفاعلية -->
+      <section class="lg:col-span-8 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="px-4 py-3.5 border-b border-slate-200 bg-slate-50/70 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 id="currentStepHeading" class="text-base sm:text-lg font-extrabold text-slate-900">
+              1. رسم المحاور الأساسية والمسطرة المرجعية
+            </h2>
+            <p id="currentStepDesc" class="text-xs sm:text-sm text-slate-600 mt-0.5">
+              تثبيت المسطرة أفقياً وتحديد نقطة الأصل لتأسيس المحاور بدقة.
+            </p>
+          </div>
+          <span id="activeToolBadge" class="inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1.5 rounded-full bg-blue-50 text-[#0f4c81] border border-blue-200">
+            <span>🔺</span>
+            <span>مثلث 30° - 60°</span>
+          </span>
+        </div>
+
+        <!-- إطار الـ SVG التفاعلي -->
+        <div class="canvas-frame relative w-full aspect-[4/3] sm:aspect-[16/10] flex items-center justify-center p-2 sm:p-4">
+          <svg
+            id="drawingSvg"
+            viewBox="0 0 800 520"
+            class="w-full h-full max-h-[540px] select-none"
+            role="img"
+            aria-label="لوحة محاكاة الرسم الهندسي"
+          >
+            <defs>
+              <marker id="arrowBlue" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto">
+                <path d="M0,0 L8,4 L0,8 Z" fill="#38bdf8" />
+              </marker>
+              <marker id="arrowAmber" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto">
+                <path d="M0,0 L8,4 L0,8 Z" fill="#fbbf24" />
+              </marker>
+              <marker id="arrowEmerald" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto">
+                <path d="M0,0 L8,4 L0,8 Z" fill="#34d399" />
+              </marker>
+            </defs>
+
+            <!-- طبقات الرسم الهندسي المنظمة -->
+            <g id="layerReference"></g>
+            <g id="layerAxes"></g>
+            <g id="layerBase"></g>
+            <g id="layerVerticals"></g>
+            <g id="layerTopFace"></g>
+            <g id="layerDimensions"></g>
+            <g id="layerSetSquare"></g>
+          </svg>
+        </div>
+
+        <!-- شريط قراءة الأبعاد والمحاور الفورية أسفل الرسم -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 p-3.5 bg-slate-50 border-t border-slate-200 text-center">
+          <div class="bg-white rounded-xl p-2.5 border border-slate-200">
+            <div class="text-[11px] font-bold text-slate-500">الطول (L) — محور يمين</div>
+            <div id="readoutL" class="text-sm sm:text-base font-extrabold text-[#0f4c81] mt-0.5">80 mm</div>
+          </div>
+          <div class="bg-white rounded-xl p-2.5 border border-slate-200">
+            <div class="text-[11px] font-bold text-slate-500">العرض (W) — محور عمق</div>
+            <div id="readoutW" class="text-sm sm:text-base font-extrabold text-emerald-700 mt-0.5">50 mm</div>
+          </div>
+          <div class="bg-white rounded-xl p-2.5 border border-slate-200">
+            <div class="text-[11px] font-bold text-slate-500">الارتفاع (H) — رأسي 90°</div>
+            <div id="readoutH" class="text-sm sm:text-base font-extrabold text-amber-700 mt-0.5">60 mm</div>
+          </div>
+          <div class="bg-white rounded-xl p-2.5 border border-slate-200">
+            <div class="text-[11px] font-bold text-slate-500">زاوية / أداة التشكيل</div>
+            <div id="readoutAngle" class="text-sm sm:text-base font-extrabold text-indigo-700 mt-0.5">30° / 60° (مثلث)</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- لوحة الأبعاد والقياسات التفاعلية + خيارات العرض -->
+      <aside class="lg:col-span-4 space-y-4">
+        <!-- بطاقة الأبعاد التفاعلية -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5 space-y-4">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
+            <h3 class="text-base font-extrabold text-slate-900">الأبعاد والقياسات التفاعلية</h3>
+            <span class="text-xs font-bold text-slate-500">وحدة: mm</span>
+          </div>
+
+          <!-- الطول L -->
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between">
+              <label for="inputL" class="text-sm font-bold text-slate-700">الطول (L)</label>
+              <input
+                type="number"
+                id="numL"
+                min="30"
+                max="130"
+                step="5"
+                value="80"
+                class="w-20 px-2 py-1 text-center text-sm font-extrabold text-[#0f4c81] bg-blue-50/70 border border-blue-200 rounded-lg"
+              />
+            </div>
+            <input type="range" id="inputL" min="30" max="130" step="5" value="80" class="w-full" />
+          </div>
+
+          <!-- العرض W -->
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between">
+              <label for="inputW" class="text-sm font-bold text-slate-700">العرض / العمق (W)</label>
+              <input
+                type="number"
+                id="numW"
+                min="25"
+                max="110"
+                step="5"
+                value="50"
+                class="w-20 px-2 py-1 text-center text-sm font-extrabold text-emerald-700 bg-emerald-50/70 border border-emerald-200 rounded-lg"
+              />
+            </div>
+            <input type="range" id="inputW" min="25" max="110" step="5" value="50" class="w-full" />
+          </div>
+
+          <!-- الارتفاع H -->
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between">
+              <label for="inputH" class="text-sm font-bold text-slate-700">الارتفاع (H)</label>
+              <input
+                type="number"
+                id="numH"
+                min="25"
+                max="110"
+                step="5"
+                value="60"
+                class="w-20 px-2 py-1 text-center text-sm font-extrabold text-amber-700 bg-amber-50/70 border border-amber-200 rounded-lg"
+              />
+            </div>
+            <input type="range" id="inputH" min="25" max="110" step="5" value="60" class="w-full" />
+          </div>
+
+          <!-- خيارات الأوبليك عند التبديل إلى وضع الأوبليك -->
+          <div id="obliqueOptionsBox" class="hidden pt-2 border-t border-slate-100 space-y-2.5">
+            <div class="text-xs font-extrabold text-indigo-800 bg-indigo-50 px-3 py-2 rounded-xl border border-indigo-200">
+              إعدادات الأوبليك (مثلث 45°):
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                id="obliqueCabinetBtn"
+                class="py-2 px-2.5 rounded-xl text-xs font-bold border bg-indigo-600 text-white border-indigo-600 min-h-[40px]"
+              >
+                Cabinet (عمق 0.5×)
+              </button>
+              <button
+                type="button"
+                id="obliqueCavalierBtn"
+                class="py-2 px-2.5 rounded-xl text-xs font-bold border bg-white text-slate-700 border-slate-300 min-h-[40px]"
+              >
+                Cavalier (عمق 1.0×)
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- خيارات إظهار وإخفاء العناصر الهندسية -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5 space-y-3">
+          <h3 class="text-base font-extrabold text-slate-900 border-b border-slate-100 pb-2">
+            إظهار وإخفاء طبقات الرسم
+          </h3>
+
+          <label class="flex items-center justify-between gap-3 p-2.5 rounded-xl hover:bg-slate-50 cursor-pointer border border-transparent hover:border-slate-200 transition">
+            <span class="text-sm font-bold text-slate-700">إظهار خطوط الأبعاد والتسميات</span>
+            <input type="checkbox" id="toggleDimensions" checked class="w-5 h-5 accent-[#0f4c81] rounded cursor-pointer" />
+          </label>
+
+          <label class="flex items-center justify-between gap-3 p-2.5 rounded-xl hover:bg-slate-50 cursor-pointer border border-transparent hover:border-slate-200 transition">
+            <span class="text-sm font-bold text-slate-700">إظهار مثلث الرسم وزواياه (30°-60° / 45°)</span>
+            <input type="checkbox" id="toggleSetSquare" checked class="w-5 h-5 accent-[#0f4c81] rounded cursor-pointer" />
+          </label>
+
+          <label class="flex items-center justify-between gap-3 p-2.5 rounded-xl hover:bg-slate-50 cursor-pointer border border-transparent hover:border-slate-200 transition">
+            <span class="text-sm font-bold text-slate-700">إظهار ملاحظات الأخطاء الشائعة (م. أيمن نصار)</span>
+            <input type="checkbox" id="toggleCommonMistakes" checked class="w-5 h-5 accent-[#0f4c81] rounded cursor-pointer" />
+          </label>
+        </div>
+
+        <!-- بطاقة ملاحظات الأخطاء الشائعة للمهندس أيمن نصار -->
+        <div id="mistakesCard" class="bg-amber-50/90 rounded-2xl border border-amber-300 shadow-sm p-4 sm:p-5 space-y-2.5">
+          <div class="flex items-center gap-2 text-amber-950 font-extrabold text-sm sm:text-base">
+            <span>⚠️</span>
+            <span>تنبيهات الأخطاء الشائعة — م. أيمن نصار</span>
+          </div>
+          <ul id="mistakesList" class="space-y-2 text-xs sm:text-sm text-amber-950/90 leading-relaxed list-disc pr-4"></ul>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <footer class="max-w-7xl mx-auto px-4 sm:px-6 mt-8 text-center text-xs sm:text-sm text-slate-500">
+    منصة الرسم الهندسي التفاعلية — إعداد وتقديم: <strong class="text-slate-700">م. أيمن نصار</strong>
+  </footer>
+
+  <script>
+    // تعريف الخطوات الست للمحاكاة
+    const STEPS_META = [
+      {
+        num: 1,
+        shortTitle: "المحاور والمسطرة",
+        heading: "1. رسم المحاور الأساسية والمسطرة المرجعية",
+        isoDesc: "تثبيت المسطرة المرجعية وتحديد نقطة الأصل لتهيئة المحور الرأسي ومحاور 30° يميناً ويساراً.",
+        oblDesc: "تثبيت المسطرة المرجعية وتأسيس محور الطول الأفقي (0°) ومحور الارتفاع الرأسي (90°)."
+      },
+      {
+        num: 2,
+        shortTitle: "مثلث 30-60 / 45",
+        heading: "2. وضع المثلث فوق المسطرة وتوجيه الزوايا",
+        isoDesc: "تحريك مثلث (30°-60°) فوق المسطرة لتحديد زاوية 30° لليمين وزاوية 30° لليسار من نقطة الأصل.",
+        oblDesc: "وضع مثلث 45° فوق المسطرة لرسم محور العمق المائل بزاوية 45° بدقة."
+      },
+      {
+        num: 3,
+        shortTitle: "رسم القاعدة",
+        heading: "3. رسم قاعدة المجسم الهندسي (L و W)",
+        isoDesc: "قياس الطول (L) على المحور الأيزومتري الأيمن والعرض (W) على الأيسر ثم إغلاق متوازي الأضلاع القاعدي.",
+        oblDesc: "رسم الواجهة الأمامية المستطيلة (L × H أو قاعدة L) ثم رسم عمق القاعدة (W) بزاوية 45°."
+      },
+      {
+        num: 4,
+        shortTitle: "الارتفاعات الرأسية",
+        heading: "4. رسم الارتفاعات الرأسية (H)",
+        isoDesc: "إقامة خطوط رأسية (90°) من أركان القاعدة بطول يساوي الارتفاع (H) باستخدام الحافة الرأسية للمثلث.",
+        oblDesc: "إقامة الخطوط الرأسية المتوازية بطول الارتفاع (H) لتحديد حدود الواجهة الأمامية والخلفية."
+      },
+      {
+        num: 5,
+        shortTitle: "إكمال الوجه العلوي",
+        heading: "5. إكمال الوجه العلوي وإغلاق المجسم",
+        isoDesc: "توصيل نهايات الارتفاعات بموازيات زاوية 30° لإكمال السطح العلوي وإظهار الحواف المرئية بوضوح.",
+        oblDesc: "توصيل نهايات الارتفاعات أفقياً وبزاوية 45° لإغلاق الوجه العلوي وإتمام شكل المجسم."
+      },
+      {
+        num: 6,
+        shortTitle: "الأبعاد والتسميات",
+        heading: "6. إظهار الأبعاد والتسميات الهندسية النهائية",
+        isoDesc: "إضافة خطوط الأبعاد والرموز (L, W, H) وزوايا المثلث 30°-60° لقراءة الشكل الهندسي بشكل كامل.",
+        oblDesc: "إضافة خطوط الأبعاد والتسميات (L, W, H) وزاوية العمق 45° للتحقق من دقة المسقط."
+      }
+    ];
+
+    // ملاحظات الأخطاء الشائعة حسب الوضع
+    const MISTAKES_BY_MODE = {
+      isometric: [
+        "استخدام زاوية 45° بدلاً من 30° في الأيزومتريك يجعل المجسم مشوّهاً وغير متوازن.",
+        "الاعتماد على التقدير العشوائي دون إسناد مثلث 30°-60° على خط مرجعي مستقيم يؤدي لميل المحاور.",
+        "إمالة خطوط الارتفاع (H)؛ يجب أن تبقى رأسية تماماً (90°) في الرسم الأيزومتري."
+      ],
+      oblique: [
+        "رسم العمق بكامل القياس في وضع Cabinet (0.5×) يضخّم عمق الشكل بصرياً مقارنة بالواجهة الأمامية.",
+        "عكس اتجاه زاوية 45° للعمق دون تثبيت المثلث على المسطرة الأفقية.",
+        "تغيير أبعاد الواجهة الأمامية الموازية للمستوى الأفقي/الرأسي؛ فهي تُرسم بأبعادها الحقيقية."
+      ]
+    };
+
+    // حالة التطبيق المركزية
+    const state = {
+      mode: "isometric", // 'isometric' | 'oblique'
+      obliqueFactor: 0.5, // 0.5 (Cabinet) | 1.0 (Cavalier)
+      step: 1, // 1..6
+      isPlaying: false,
+      speedLevel: 3, // 1..5
+      L: 80,
+      W: 50,
+      H: 60,
+      showDimensions: true,
+      showSetSquare: true,
+      showCommonMistakes: true
+    };
+
+    let playTimer = null;
+
+    // عناصر الواجهة
+    const modeIsometricBtn = document.getElementById("modeIsometricBtn");
+    const modeObliqueBtn = document.getElementById("modeObliqueBtn");
+    const obliqueOptionsBox = document.getElementById("obliqueOptionsBox");
+    const obliqueCabinetBtn = document.getElementById("obliqueCabinetBtn");
+    const obliqueCavalierBtn = document.getElementById("obliqueCavalierBtn");
+
+    const playPauseBtn = document.getElementById("playPauseBtn");
+    const playPauseIcon = document.getElementById("playPauseIcon");
+    const playPauseText = document.getElementById("playPauseText");
+    const prevStepBtn = document.getElementById("prevStepBtn");
+    const nextStepBtn = document.getElementById("nextStepBtn");
+    const resetBtn = document.getElementById("resetBtn");
+
+    const speedRange = document.getElementById("speedRange");
+    const speedLabel = document.getElementById("speedLabel");
+
+    const stepProgressText = document.getElementById("stepProgressText");
+    const stepPercentText = document.getElementById("stepPercentText");
+    const stepProgressBar = document.getElementById("stepProgressBar");
+    const stepsButtonsList = document.getElementById("stepsButtonsList");
+
+    const currentStepHeading = document.getElementById("currentStepHeading");
+    const currentStepDesc = document.getElementById("currentStepDesc");
+    const activeToolBadge = document.getElementById("activeToolBadge");
+
+    const inputL = document.getElementById("inputL");
+    const inputW = document.getElementById("inputW");
+    const inputH = document.getElementById("inputH");
+    const numL = document.getElementById("numL");
+    const numW = document.getElementById("numW");
+    const numH = document.getElementById("numH");
+
+    const readoutL = document.getElementById("readoutL");
+    const readoutW = document.getElementById("readoutW");
+    const readoutH = document.getElementById("readoutH");
+    const readoutAngle = document.getElementById("readoutAngle");
+
+    const toggleDimensions = document.getElementById("toggleDimensions");
+    const toggleSetSquare = document.getElementById("toggleSetSquare");
+    const toggleCommonMistakes = document.getElementById("toggleCommonMistakes");
+    const mistakesCard = document.getElementById("mistakesCard");
+    const mistakesList = document.getElementById("mistakesList");
+
+    // طبقات الـ SVG
+    const layerReference = document.getElementById("layerReference");
+    const layerAxes = document.getElementById("layerAxes");
+    const layerBase = document.getElementById("layerBase");
+    const layerVerticals = document.getElementById("layerVerticals");
+    const layerTopFace = document.getElementById("layerTopFace");
+    const layerDimensions = document.getElementById("layerDimensions");
+    const layerSetSquare = document.getElementById("layerSetSquare");
+
+    // أداة مساعدة لإنشاء عناصر SVG
+    function svgEl(tag, attrs = {}) {
+      const el = document.createElementNS("http://www.w3.org/2000/svg", tag);
+      for (const [k, v] of Object.entries(attrs)) {
+        el.setAttribute(k, v);
+      }
+      return el;
+    }
+
+    // بناء أزرار الخطوات (1 إلى 6)
+    function renderStepButtons() {
+      stepsButtonsList.innerHTML = "";
+      STEPS_META.forEach((s) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "step-pill px-3 py-2.5 rounded-xl border text-xs sm:text-sm font-bold transition text-right flex items-center gap-2 min-h-[44px]";
+        if (s.num === state.step) {
+          btn.classList.add("active");
+        } else if (s.num < state.step) {
+          btn.classList.add("completed");
+        } else {
+          btn.classList.add("bg-white", "text-slate-700", "border-slate-200", "hover:border-slate-300");
+        }
+
+        btn.innerHTML = `<span class="inline-flex items-center justify-center w-5 h-5 rounded-full text-[11px] font-extrabold ${
+          s.num === state.step ? "bg-white/20 text-white" : "bg-slate-100 text-slate-800"
+        }">${s.num}</span><span class="truncate">${s.shortTitle}</span>`;
+
+        btn.addEventListener("click", () => {
+          stopAutoPlay();
+          setStep(s.num);
+        });
+
+        stepsButtonsList.appendChild(btn);
+      });
+    }
+
+    // تحديث سرعة المحاكاة
+    function getIntervalBySpeed(level) {
+      const map = { 1: 2400, 2: 1800, 3: 1300, 4: 850, 5: 500 };
+      return map[level] || 1300;
+    }
+
+    function updateSpeedLabel() {
+      const labels = {
+        1: "بطيئة جداً (0.5x)",
+        2: "بطيئة (0.75x)",
+        3: "عادية (1x)",
+        4: "سريعة (1.5x)",
+        5: "سريعة جداً (2x)"
+      };
+      speedLabel.textContent = labels[state.speedLevel] || "عادية (1x)";
+    }
+
+    function stopAutoPlay() {
+      state.isPlaying = false;
+      if (playTimer) {
+        clearInterval(playTimer);
+        playTimer = null;
+      }
+      playPauseIcon.textContent = "▶";
+      playPauseText.textContent = "تشغيل المحاكاة";
+    }
+
+    function startAutoPlay() {
+      stopAutoPlay();
+      state.isPlaying = true;
+      playPauseIcon.textContent = "⏸";
+      playPauseText.textContent = "إيقاف مؤقت";
+
+      if (state.step >= 6) {
+        setStep(1);
+      }
+
+      playTimer = setInterval(() => {
+        if (state.step < 6) {
+          setStep(state.step + 1);
+        } else {
+          stopAutoPlay();
+        }
+      }, getIntervalBySpeed(state.speedLevel));
+    }
+
+    function setStep(newStep) {
+      state.step = Math.max(1, Math.min(6, newStep));
+      const meta = STEPS_META[state.step - 1];
+
+      stepProgressText.textContent = `الخطوة ${state.step} من 6`;
+      const pct = Math.round((state.step / 6) * 100);
+      stepPercentText.textContent = `${pct}%`;
+      stepProgressBar.style.width = `${(state.step / 6) * 100}%`;
+
+      currentStepHeading.textContent = meta.heading;
+      currentStepDesc.textContent = state.mode === "isometric" ? meta.isoDesc : meta.oblDesc;
+
+      renderStepButtons();
+      renderDrawing();
+    }
+
+    function syncDimensionsFromInputs(sourceVal, key) {
+      const minMap = { L: 30, W: 25, H: 25 };
+      const maxMap = { L: 130, W: 110, H: 110 };
+      let val = parseInt(sourceVal, 10);
+      if (isNaN(val)) return;
+      val = Math.max(minMap[key], Math.min(maxMap[key], val));
+      state[key] = val;
+
+      if (key === "L") {
+        inputL.value = val;
+        numL.value = val;
+        readoutL.textContent = `${val} mm`;
+      } else if (key === "W") {
+        inputW.value = val;
+        numW.value = val;
+        readoutW.textContent = `${val} mm`;
+      } else if (key === "H") {
+        inputH.value = val;
+        numH.value = val;
+        readoutH.textContent = `${val} mm`;
+      }
+
+      renderDrawing();
+    }
+
+    function updateModeUI() {
+      if (state.mode === "isometric") {
+        modeIsometricBtn.className = "px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition bg-white text-[#093256] shadow min-h-[44px]";
+        modeObliqueBtn.className = "px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition text-white hover:bg-white/10 min-h-[44px]";
+        obliqueOptionsBox.classList.add("hidden");
+        activeToolBadge.innerHTML = `<span>🔺</span><span>مثلث 30° - 60°</span>`;
+        readoutAngle.textContent = "30° / 60° (مثلث)";
+      } else {
+        modeObliqueBtn.className = "px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition bg-white text-[#093256] shadow min-h-[44px]";
+        modeIsometricBtn.className = "px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition text-white hover:bg-white/10 min-h-[44px]";
+        obliqueOptionsBox.classList.remove("hidden");
+        const factorText = state.obliqueFactor === 0.5 ? "0.5× Cabinet" : "1.0× Cavalier";
+        activeToolBadge.innerHTML = `<span>📐</span><span>مثلث 45° (${factorText})</span>`;
+        readoutAngle.textContent = `45° (${state.obliqueFactor === 0.5 ? "0.5×" : "1.0×"})`;
+      }
+
+      // تحديث الأخطاء الشائعة
+      mistakesList.innerHTML = "";
+      MISTAKES_BY_MODE[state.mode].forEach((item) => {
+        const li = document.createElement("li");
+        li.textContent = item;
+        mistakesList.appendChild(li);
+      });
+
+      const meta = STEPS_META[state.step - 1];
+      currentStepDesc.textContent = state.mode === "isometric" ? meta.isoDesc : meta.oblDesc;
+    }
+
+    // رسم مسطرة مرجعية ومثلث 30-60 أو 45 في الـ SVG
+    function renderSetSquareAndRuler(originX, originY, stepNum) {
+      layerReference.innerHTML = "";
+      layerSetSquare.innerHTML = "";
+
+      // مسطرة أفقية مرجعية أسفل نقطة الأصل
+      const rulerY = originY + 86;
+      const rulerX = 150;
+      const rulerW = 500;
+
+      if (stepNum >= 1) {
+        layerReference.appendChild(
+          svgEl("rect", {
+            x: rulerX,
+            y: rulerY,
+            width: rulerW,
+            height: 24,
+            rx: 4,
+            fill: "#1e293b",
+            stroke: "#64748b",
+            "stroke-width": 1.5
+          })
+        );
+
+        // تدريجات المسطرة
+        for (let x = rulerX + 20; x < rulerX + rulerW - 10; x += 20) {
+          const isMajor = (x - rulerX) % 60 === 0;
+          layerReference.appendChild(
+            svgEl("line", {
+              x1: x,
+              y1: rulerY,
+              x2: x,
+              y2: rulerY + (isMajor ? 12 : 7),
+              stroke: "#94a3b8",
+              "stroke-width": isMajor ? 1.5 : 1
+            })
+          );
+        }
+
+        layerReference.appendChild(
+          svgEl("text", {
+            x: rulerX + 12,
+            y: rulerY + 17,
+            fill: "#cbd5e1",
+            "font-size": 11,
+            "font-weight": "bold"
+          })
+        ).textContent = "مسطرة مرجعية أفقية";
+      }
+
+      if (!state.showSetSquare) return;
+
+      if (state.mode === "isometric") {
+        // مثلث قائم 30°-60° يستند على المسطرة المرجعية ويتحرك حسب الخطوة
+        let triBaseX = originX - 70;
+        if (stepNum === 2) triBaseX = originX - 40;
+        else if (stepNum === 3) triBaseX = originX + 35;
+        else if (stepNum === 4) triBaseX = originX - 10;
+        else if (stepNum === 5) triBaseX = originX + 20;
+
+        const baseY = rulerY;
+        const triWidth = 175;
+        const triHeight = triWidth * Math.tan((30 * Math.PI) / 180); // زاوية 30° عند القاعدة اليمنى/اليسرى
+
+        // رسم مثلث 30°-60° شفاف يظهر زواياه
+        const p1 = `${triBaseX},${baseY}`;
+        const p2 = `${triBaseX + triWidth},${baseY}`;
+        const p3 = `${triBaseX + triWidth},${baseY - triHeight}`;
+
+        const g = svgEl("g", { opacity: stepNum >= 2 ? "0.92" : "0.55" });
+
+        g.appendChild(
+          svgEl("polygon", {
+            points: `${p1} ${p2} ${p3}`,
+            fill: "rgba(56, 189, 248, 0.14)",
+            stroke: "#38bdf8",
+            "stroke-width": 2,
+            "stroke-linejoin": "round"
+          })
+        );
+
+        // تسميات الزوايا 30° و 60° و 90° على المثلث
+        g.appendChild(
+          svgEl("text", {
+            x: triBaseX + 14,
+            y: baseY - 8,
+            fill: "#7dd3fc",
+            "font-size": 12,
+            "font-weight": "bold"
+          })
+        ).textContent = "30°";
+
+        g.appendChild(
+          svgEl("text", {
+            x: triBaseX + triWidth - 28,
+            y: baseY - 12,
+            fill: "#7dd3fc",
+            "font-size": 12,
+            "font-weight": "bold"
+          })
+        ).textContent = "90°";
+
+        g.appendChild(
+          svgEl("text", {
+            x: triBaseX + triWidth - 36,
+            y: baseY - triHeight + 22,
+            fill: "#bae6fd",
+            "font-size": 12,
+            "font-weight": "bold"
+          })
+        ).textContent = "60°";
+
+        g.appendChild(
+          svgEl("text", {
+            x: triBaseX + triWidth / 2 - 22,
+            y: baseY - 26,
+            fill: "#e0f2fe",
+            "font-size": 12,
+            "font-weight": "bold"
+          })
+        ).textContent = "مثلث 30°-60°";
+
+        layerSetSquare.appendChild(g);
+      } else {
+        // مثلث 45° في وضع الأوبليك
+        const triX = originX - 55;
+        const triY = rulerY;
+        const leg = 110;
+
+        const g = svgEl("g", { opacity: stepNum >= 2 ? "0.92" : "0.55" });
+        g.appendChild(
+          svgEl("polygon", {
+            points: `${triX},${triY} ${triX + leg},${triY} ${triX + leg},${triY - leg}`,
+            fill: "rgba(167, 139, 250, 0.16)",
+            stroke: "#a78bfa",
+            "stroke-width": 2
+          })
+        );
+
+        g.appendChild(
+          svgEl("text", {
+            x: triX + 12,
+            y: triY - 8,
+            fill: "#ddd6fe",
+            "font-size": 12,
+            "font-weight": "bold"
+          })
+        ).textContent = "45°";
+
+        g.appendChild(
+          svgEl("text", {
+            x: triX + leg - 44,
+            y: triY - leg / 2,
+            fill: "#ede9fe",
+            "font-size": 12,
+            "font-weight": "bold"
+          })
+        ).textContent = "مثلث 45°";
+
+        layerSetSquare.appendChild(g);
+      }
+    }
+
+    // رسم الشكل الهندسي الكامل حسب الخطوة والوضع والأبعاد
+    function renderDrawing() {
+      layerAxes.innerHTML = "";
+      layerBase.innerHTML = "";
+      layerVerticals.innerHTML = "";
+      layerTopFace.innerHTML = "";
+      layerDimensions.innerHTML = "";
+
+      const step = state.step;
+      const scale = 2.1; // مقياس بصري مريح داخل لوحة 800x520
+      const Lpx = state.L * scale;
+      const Hpx = state.H * scale;
+      const Wpx = state.W * scale * (state.mode === "oblique" ? state.obliqueFactor : 1);
+
+      const originX = 390;
+      const originY = 310;
+
+      renderSetSquareAndRuler(originX, originY, step);
+
+      if (state.mode === "isometric") {
+        const rad30 = (30 * Math.PI) / 180;
+        const cos30 = Math.cos(rad30);
+        const sin30 = Math.sin(rad30);
+
+        // إحداثيات القاعدة الأيزومترية (نقطة الأصل O في الأسفل الأمامي)
+        const O = { x: originX, y: originY };
+        const A = { x: originX + Lpx * cos30, y: originY - Lpx * sin30 }; // يمين 30°
+        const B = { x: originX - Wpx * cos30, y: originY - Wpx * sin30 }; // يسار 30°
+        const C = { x: A.x - Wpx * cos30, y: A.y - Wpx * sin30 }; // الركن الخلفي للقاعدة
+
+        // الخطوة 1: المحاور الأساسية
+        if (step >= 1) {
+          // محور رأسي (90°)
+          layerAxes.appendChild(
+            svgEl("line", {
+              x1: O.x,
+              y1: O.y + 18,
+              x2: O.x,
+              y2: O.y - Hpx - 45,
+              stroke: "#fbbf24",
+              "stroke-width": 1.8,
+              "stroke-dasharray": "6,4",
+              "marker-end": "url(#arrowAmber)"
+            })
+          );
+          layerAxes.appendChild(
+            svgEl("text", { x: O.x + 8, y: O.y - Hpx - 36, fill: "#fbbf24", "font-size": 12, "font-weight": "bold" })
+          ).textContent = "محور رأسي 90°";
+
+          // محور يمين 30°
+          layerAxes.appendChild(
+            svgEl("line", {
+              x1: O.x - 25,
+              y1: O.y + 25 * sin30,
+              x2: O.x + Lpx + 45,
+              y2: O.y - (Lpx + 45) * sin30,
+              stroke: "#38bdf8",
+              "stroke-width": 1.8,
+              "stroke-dasharray": "6,4",
+              "marker-end": "url(#arrowBlue)"
+            })
+          );
+          layerAxes.appendChild(
+            svgEl("text", { x: O.x + Lpx + 10, y: O.y - Lpx * sin30 - 12, fill: "#38bdf8", "font-size": 12, "font-weight": "bold" })
+          ).textContent = "زاوية 30°";
+
+          // محور يسار 30°
+          layerAxes.appendChild(
+            svgEl("line", {
+              x1: O.x + 25,
+              y1: O.y + 25 * sin30,
+              x2: O.x - Wpx - 45,
+              y2: O.y - (Wpx + 45) * sin30,
+              stroke: "#34d399",
+              "stroke-width": 1.8,
+              "stroke-dasharray": "6,4",
+              "marker-end": "url(#arrowEmerald)"
+            })
+          );
+          layerAxes.appendChild(
+            svgEl("text", { x: O.x - Wpx - 48, y: O.y - Wpx * sin30 - 12, fill: "#34d399", "font-size": 12, "font-weight": "bold" })
+          ).textContent = "زاوية 30°";
+
+          // نقطة الأصل
+          layerAxes.appendChild(svgEl("circle", { cx: O.x, cy: O.y, r: 4.5, fill: "#ffffff" }));
+        }
+
+        // الخطوة 3: القاعدة
+        if (step >= 3) {
+          layerBase.appendChild(
+            svgEl("polygon", {
+              points: `${O.x},${O.y} ${A.x},${A.y} ${C.x},${C.y} ${B.x},${B.y}`,
+              fill: "rgba(56, 189, 248, 0.12)",
+              stroke: "#94a3b8",
+              "stroke-width": 1.8,
+              "stroke-dasharray": step < 5 ? "5,4" : "none"
+            })
+          );
+          layerBase.appendChild(
+            svgEl("line", { x1: O.x, y1: O.y, x2: A.x, y2: A.y, stroke: "#38bdf8", "stroke-width": 3 })
+          );
+          layerBase.appendChild(
+            svgEl("line", { x1: O.x, y1: O.y, x2: B.x, y2: B.y, stroke: "#34d399", "stroke-width": 3 })
+          );
+        }
+
+        const O_top = { x: O.x, y: O.y - Hpx };
+        const A_top = { x: A.x, y: A.y - Hpx };
+        const B_top = { x: B.x, y: B.y - Hpx };
+        const C_top = { x: C.x, y: C.y - Hpx };
+
+        // الخطوة 4: الارتفاعات الرأسية
+        if (step >= 4) {
+          const verts = [
+            [O, O_top, "#fbbf24", 3],
+            [A, A_top, "#e2e8f0", 2.5],
+            [B, B_top, "#e2e8f0", 2.5],
+            [C, C_top, "#64748b", 1.5]
+          ];
+          verts.forEach(([pStart, pEnd, color, width], idx) => {
+            layerVerticals.appendChild(
+              svgEl("line", {
+                x1: pStart.x,
+                y1: pStart.y,
+                x2: pEnd.x,
+                y2: pEnd.y,
+                stroke: color,
+                "stroke-width": width,
+                "stroke-dasharray": idx === 3 ? "4,4" : "none"
+              })
+            );
+          });
+        }
+
+        // الخطوة 5: الوجه العلوي وإكمال المجسم
+        if (step >= 5) {
+          // الوجه الأيمن
+          layerTopFace.appendChild(
+            svgEl("polygon", {
+              points: `${O.x},${O.y} ${A.x},${A.y} ${A_top.x},${A_top.y} ${O_top.x},${O_top.y}`,
+              fill: "rgba(29, 112, 184, 0.28)",
+              stroke: "#7dd3fc",
+              "stroke-width": 2.2
+            })
+          );
+          // الوجه الأيسر
+          layerTopFace.appendChild(
+            svgEl("polygon", {
+              points: `${O.x},${O.y} ${B.x},${B.y} ${B_top.x},${B_top.y} ${O_top.x},${O_top.y}`,
+              fill: "rgba(16, 185, 129, 0.22)",
+              stroke: "#6ee7b7",
+              "stroke-width": 2.2
+            })
+          );
+          // الوجه العلوي
+          layerTopFace.appendChild(
+            svgEl("polygon", {
+              points: `${O_top.x},${O_top.y} ${A_top.x},${A_top.y} ${C_top.x},${C_top.y} ${B_top.x},${B_top.y}`,
+              fill: "rgba(251, 191, 36, 0.22)",
+              stroke: "#fde68a",
+              "stroke-width": 2.4
+            })
+          );
+        }
+
+        // الخطوة 6 أو تفعيل الأبعاد
+        if ((step >= 6 || state.showDimensions) && state.showDimensions && step >= 3) {
+          // تسمية الطول L
+          layerDimensions.appendChild(
+            svgEl("text", {
+              x: (O.x + A.x) / 2 + 12,
+              y: (O.y + A.y) / 2 + 20,
+              fill: "#7dd3fc",
+              "font-size": 13,
+              "font-weight": "bold"
+            })
+          ).textContent = `L = ${state.L} mm`;
+
+          // تسمية العرض W
+          layerDimensions.appendChild(
+            svgEl("text", {
+              x: (O.x + B.x) / 2 - 58,
+              y: (O.y + B.y) / 2 + 20,
+              fill: "#6ee7b7",
+              "font-size": 13,
+              "font-weight": "bold"
+            })
+          ).textContent = `W = ${state.W} mm`;
+
+          if (step >= 4) {
+            // تسمية الارتفاع H
+            layerDimensions.appendChild(
+              svgEl("text", {
+                x: O.x - 68,
+                y: (O.y + O_top.y) / 2,
+                fill: "#fcd34d",
+                "font-size": 13,
+                "font-weight": "bold"
+              })
+            ).textContent = `H = ${state.H} mm`;
+          }
+        }
+      } else {
+        // وضع الأوبليك (مثلث 45°): الواجهة الأمامية L × H والعمق W بزاوية 45°
+        const rad45 = (45 * Math.PI) / 180;
+        const depthDx = Wpx * Math.cos(rad45);
+        const depthDy = -Wpx * Math.sin(rad45);
+
+        const frontBL = { x: originX - Lpx / 2, y: originY };
+        const frontBR = { x: originX + Lpx / 2, y: originY };
+        const frontTL = { x: frontBL.x, y: frontBL.y - Hpx };
+        const frontTR = { x: frontBR.x, y: frontBR.y - Hpx };
+
+        const backBL = { x: frontBL.x + depthDx, y: frontBL.y + depthDy };
+        const backBR = { x: frontBR.x + depthDx, y: frontBR.y + depthDy };
+        const backTL = { x: frontTL.x + depthDx, y: frontTL.y + depthDy };
+        const backTR = { x: frontTR.x + depthDx, y: frontTR.y + depthDy };
+
+        if (step >= 1) {
+          layerAxes.appendChild(
+            svgEl("line", {
+              x1: frontBL.x - 30,
+              y1: frontBL.y,
+              x2: frontBR.x + 60,
+              y2: frontBR.y,
+              stroke: "#38bdf8",
+              "stroke-width": 1.6,
+              "stroke-dasharray": "6,4"
+            })
+          );
+          layerAxes.appendChild(
+            svgEl("line", {
+              x1: frontBL.x,
+              y1: frontBL.y + 20,
+              x2: frontBL.x,
+              y2: frontTL.y - 35,
+              stroke: "#fbbf24",
+              "stroke-width": 1.6,
+              "stroke-dasharray": "6,4"
+            })
+          );
+        }
+
+        if (step >= 2) {
+          layerAxes.appendChild(
+            svgEl("line", {
+              x1: frontBR.x,
+              y1: frontBR.y,
+              x2: frontBR.x + depthDx + 25,
+              y2: frontBR.y + depthDy - 25,
+              stroke: "#a78bfa",
+              "stroke-width": 2,
+              "stroke-dasharray": "5,4",
+              "marker-end": "url(#arrowAmber)"
+            })
+          );
+          layerAxes.appendChild(
+            svgEl("text", {
+              x: frontBR.x + 14,
+              y: frontBR.y - 10,
+              fill: "#ddd6fe",
+              "font-size": 12,
+              "font-weight": "bold"
+            })
+          ).textContent = "45°";
+        }
+
+        if (step >= 3) {
+          // القاعدة والواجهة الأمامية
+          layerBase.appendChild(
+            svgEl("polygon", {
+              points: `${frontBL.x},${frontBL.y} ${frontBR.x},${frontBR.y} ${backBR.x},${backBR.y} ${backBL.x},${backBL.y}`,
+              fill: "rgba(167, 139, 250, 0.14)",
+              stroke: "#c4b5fd",
+              "stroke-width": 1.8
+            })
+          );
+        }
+
+        if (step >= 4) {
+          layerVerticals.appendChild(
+            svgEl("rect", {
+              x: frontTL.x,
+              y: frontTL.y,
+              width: Lpx,
+              height: Hpx,
+              fill: "rgba(56, 189, 248, 0.18)",
+              stroke: "#7dd3fc",
+              "stroke-width": 2.2
+            })
+          );
+        }
+
+        if (step >= 5) {
+          // السطح العلوي والجانب المائل 45°
+          layerTopFace.appendChild(
+            svgEl("polygon", {
+              points: `${frontTL.x},${frontTL.y} ${frontTR.x},${frontTR.y} ${backTR.x},${backTR.y} ${backTL.x},${backTL.y}`,
+              fill: "rgba(251, 191, 36, 0.22)",
+              stroke: "#fde68a",
+              "stroke-width": 2.2
+            })
+          );
+          layerTopFace.appendChild(
+            svgEl("polygon", {
+              points: `${frontTR.x},${frontTR.y} ${frontBR.x},${frontBR.y} ${backBR.x},${backBR.y} ${backTR.x},${backTR.y}`,
+              fill: "rgba(167, 139, 250, 0.24)",
+              stroke: "#ddd6fe",
+              "stroke-width": 2.2
+            })
+          );
+        }
+
+        if (state.showDimensions && step >= 3) {
+          layerDimensions.appendChild(
+            svgEl("text", {
+              x: (frontBL.x + frontBR.x) / 2 - 26,
+              y: frontBL.y + 22,
+              fill: "#7dd3fc",
+              "font-size": 13,
+              "font-weight": "bold"
+            })
+          ).textContent = `L = ${state.L} mm`;
+
+          layerDimensions.appendChild(
+            svgEl("text", {
+              x: frontBR.x + (backBR.x - frontBR.x) / 2 + 8,
+              y: frontBR.y + (backBR.y - frontBR.y) / 2 + 14,
+              fill: "#ddd6fe",
+              "font-size": 13,
+              "font-weight": "bold"
+            })
+          ).textContent = `W = ${state.W} mm`;
+
+          if (step >= 4) {
+            layerDimensions.appendChild(
+              svgEl("text", {
+                x: frontBL.x - 74,
+                y: (frontBL.y + frontTL.y) / 2,
+                fill: "#fcd34d",
+                "font-size": 13,
+                "font-weight": "bold"
+              })
+            ).textContent = `H = ${state.H} mm`;
+          }
+        }
+      }
+    }
+
+    // ربط الأحداث التفاعلية
+    modeIsometricBtn.addEventListener("click", () => {
+      state.mode = "isometric";
+      updateModeUI();
+      renderDrawing();
+    });
+
+    modeObliqueBtn.addEventListener("click", () => {
+      state.mode = "oblique";
+      updateModeUI();
+      renderDrawing();
+    });
+
+    obliqueCabinetBtn.addEventListener("click", () => {
+      state.obliqueFactor = 0.5;
+      obliqueCabinetBtn.className = "py-2 px-2.5 rounded-xl text-xs font-bold border bg-indigo-600 text-white border-indigo-600 min-h-[40px]";
+      obliqueCavalierBtn.className = "py-2 px-2.5 rounded-xl text-xs font-bold border bg-white text-slate-700 border-slate-300 min-h-[40px]";
+      updateModeUI();
+      renderDrawing();
+    });
+
+    obliqueCavalierBtn.addEventListener("click", () => {
+      state.obliqueFactor = 1.0;
+      obliqueCavalierBtn.className = "py-2 px-2.5 rounded-xl text-xs font-bold border bg-indigo-600 text-white border-indigo-600 min-h-[40px]";
+      obliqueCabinetBtn.className = "py-2 px-2.5 rounded-xl text-xs font-bold border bg-white text-slate-700 border-slate-300 min-h-[40px]";
+      updateModeUI();
+      renderDrawing();
+    });
+
+    playPauseBtn.addEventListener("click", () => {
+      if (state.isPlaying) {
+        stopAutoPlay();
+      } else {
+        startAutoPlay();
+      }
+    });
+
+    prevStepBtn.addEventListener("click", () => {
+      stopAutoPlay();
+      setStep(state.step - 1);
+    });
+
+    nextStepBtn.addEventListener("click", () => {
+      stopAutoPlay();
+      setStep(state.step + 1);
+    });
+
+    resetBtn.addEventListener("click", () => {
+      stopAutoPlay();
+      state.L = 80;
+      state.W = 50;
+      state.H = 60;
+      inputL.value = 80;
+      numL.value = 80;
+      inputW.value = 50;
+      numW.value = 50;
+      inputH.value = 60;
+      numH.value = 60;
+      readoutL.textContent = "80 mm";
+      readoutW.textContent = "50 mm";
+      readoutH.textContent = "60 mm";
+      setStep(1);
+    });
+
+    speedRange.addEventListener("input", (e) => {
+      state.speedLevel = parseInt(e.target.value, 10);
+      updateSpeedLabel();
+      if (state.isPlaying) {
+        startAutoPlay();
+      }
+    });
+
+    inputL.addEventListener("input", (e) => syncDimensionsFromInputs(e.target.value, "L"));
+    numL.addEventListener("input", (e) => syncDimensionsFromInputs(e.target.value, "L"));
+    inputW.addEventListener("input", (e) => syncDimensionsFromInputs(e.target.value, "W"));
+    numW.addEventListener("input", (e) => syncDimensionsFromInputs(e.target.value, "W"));
+    inputH.addEventListener("input", (e) => syncDimensionsFromInputs(e.target.value, "H"));
+    numH.addEventListener("input", (e) => syncDimensionsFromInputs(e.target.value, "H"));
+
+    toggleDimensions.addEventListener("change", (e) => {
+      state.showDimensions = e.target.checked;
+      renderDrawing();
+    });
+
+    toggleSetSquare.addEventListener("change", (e) => {
+      state.showSetSquare = e.target.checked;
+      renderDrawing();
+    });
+
+    toggleCommonMistakes.addEventListener("change", (e) => {
+      state.showCommonMistakes = e.target.checked;
+      mistakesCard.classList.toggle("hidden", !state.showCommonMistakes);
+    });
+
+    // تهيئة أولية عند التحميل
+    updateSpeedLabel();
+    updateModeUI();
+    setStep(1);
+  </script>
+</body>
+</html>
